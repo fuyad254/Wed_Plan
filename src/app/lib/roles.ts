@@ -1,9 +1,9 @@
 export type UserRole = "customer" | "vendor" | "admin";
 
 export const dashboardByRole: Record<UserRole, string> = {
-  customer: "/customer-dashboard",
-  vendor: "/vendor-dashboard",
-  admin: "/admin-dashboard",
+  customer: "/dashboard/customer",
+  vendor: "/dashboard/vendor",
+  admin: "/dashboard/admin",
 };
 
 export function normalizeRole(role?: string | null): UserRole {

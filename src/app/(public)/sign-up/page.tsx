@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import Image from "next/image";
-import { authClient } from "../lib/auth-client";
+import { authClient } from "@/app/lib/auth-client";
 
 type UserRole = "customer" | "vendor";
 
