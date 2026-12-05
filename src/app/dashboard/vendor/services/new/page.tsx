@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type MouseEvent } from "react";
+import { useRouter } from "next/navigation";
 import {
   ChevronDown,
   CircleCheck,
@@ -58,6 +59,7 @@ const inputClass =
   "h-11 border-[#E5E2D5] focus-visible:ring-[#526B5A] focus-visible:border-[#526B5A]";
 
 export default function AddServicePage() {
+  const router = useRouter();
   const { data: session } = authClient.useSession();
 
   const [formData, setFormData] = useState<ServiceFormData>(initialFormData);
@@ -235,6 +237,8 @@ export default function AddServicePage() {
       );
       setFormData({ ...initialFormData });
       setPreview("");
+      router.push("/dashboard/vendor/services");
+      router.refresh();
     } catch (submitError) {
       setError(
         submitError instanceof Error

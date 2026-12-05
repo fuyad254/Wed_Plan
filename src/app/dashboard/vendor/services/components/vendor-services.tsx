@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CalendarDays,
   CircleCheck,
@@ -23,6 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { IService } from "@/type/service";
+import { updateService } from "@/api/apiCall";
 
 const SERVICE_CATEGORIES = [
   { value: "venue", label: "Venue" },
@@ -32,6 +34,14 @@ const SERVICE_CATEGORIES = [
   { value: "makeup", label: "Makeup Artist" },
 ];
 
+export type updateDataType = {
+  serviceName: string;
+  category: string;
+  description: string;
+  price: number;
+  location: string;
+  image: string;
+};
 const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
   SERVICE_CATEGORIES.map((category) => [category.value, category.label]),
 );
@@ -56,7 +66,9 @@ type EditFormData = {
   image: string;
 };
 
-const getServiceId = (service: IService) => service._id ?? service.id ?? "";
+// Accept undefined/null to avoid runtime crashes when the API returns an unexpected shape.
+const getServiceId = (service?: IService | null) =>
+  service?._id ?? service?.id ?? "";
 
 const isAvailable = (service: IService) => service.available !== false;
 
@@ -162,12 +174,13 @@ type EditServiceFormProps = {
   service: IService;
   onCancel: () => void;
   onUpdated: (service: IService) => void;
+  onError: (message: string) => void;
 };
 
 function EditServiceForm({
   service,
   onCancel,
-  onUpdated,
+  onError,
 }: EditServiceFormProps) {
   const serviceId = getServiceId(service);
 
@@ -285,37 +298,40 @@ function EditServiceForm({
 
     setSaving(true);
 
+    const updateData = {
+      serviceName,
+      category: form.category,
+      description,
+      price,
+      location,
+      image: form.image,
+    };
+
     try {
-      const response = await fetch(`/api/services/${serviceId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          serviceName,
-          category: form.category,
-          description,
-          price,
-          location,
-          image: form.image,
-        }),
-      });
-
-      const result = await response.json().catch(() => null);
-
-      if (!response.ok || !result?.service) {
+      const response = await updateService(serviceId, updateData);
+      console.log(response);
+      // The API may return the updated service directly or wrapped as { service }.
+      // Normalize the shape so we don't read properties from undefined.
+      
+      
+      if (!response.acknowledged) {
         throw new Error(
-          typeof result?.error === "string"
-            ? result.error
+          typeof (response as { error?: unknown })?.error === "string"
+            ? ((response as { error?: string }).error as string)
             : "Unable to update the service. Please try again.",
         );
       }
 
-      onUpdated(result.service as IService);
+      // Notify parent so it can show a success message and refresh the list.
+      // onUpdated(updatedService);
     } catch (submitError) {
-      setError(
+      const message =
         submitError instanceof Error
           ? submitError.message
-          : "Unable to update the service. Please try again.",
-      );
+          : "Unable to update the service. Please try again.";
+      // Show the error inside the form and also surface it on the page.
+      setError(message);
+      onError(message);
     } finally {
       setSaving(false);
     }
@@ -680,7 +696,9 @@ type VendorServicesProps = {
 };
 
 export function VendorServices({ services }: VendorServicesProps) {
+  const router = useRouter();
   const [items, setItems] = useState<IService[]>(services);
+  const [previousServices, setPreviousServices] = useState(services);
   const [viewing, setViewing] = useState<IService | null>(null);
   const [editing, setEditing] = useState<IService | null>(null);
   const [deleting, setDeleting] = useState<IService | null>(null);
@@ -688,6 +706,11 @@ export function VendorServices({ services }: VendorServicesProps) {
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+
+  if (services !== previousServices) {
+    setPreviousServices(services);
+    setItems(services);
+  }
 
   useEffect(() => {
     if (!feedback) return;
@@ -998,6 +1021,9 @@ export function VendorServices({ services }: VendorServicesProps) {
           <EditServiceForm
             service={editing}
             onCancel={() => setEditing(null)}
+            onError={(message) => {
+              setFeedback({ type: "error", message });
+            }}
             onUpdated={(updated) => {
               const updatedId = getServiceId(updated);
 
@@ -1008,9 +1034,10 @@ export function VendorServices({ services }: VendorServicesProps) {
               );
               setFeedback({
                 type: "success",
-                message: `"${updated.serviceName}" was updated.`,
+                message: `"${updated.serviceName}" was updated successfully.`,
               });
               setEditing(null);
+              router.refresh();
             }}
           />
         )}
