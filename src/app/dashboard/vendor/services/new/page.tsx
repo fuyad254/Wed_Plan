@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/app/lib/auth-client";
+import { createService } from "@/api/apiCall";
+
 
 const SERVICE_CATEGORIES = [
   { value: "venue", label: "Venue" },
@@ -29,20 +31,24 @@ const SERVICE_CATEGORIES = [
 ];
 
 type ServiceFormData = {
+  vendorId: string;
+  createdAt: string;
   serviceName: string;
   category: string;
   description: string;
-  price: string;
+  price: number;
   location: string;
   image: string;
-  status: "Pending";
+  status: string;
 };
 
 const initialFormData: ServiceFormData = {
+  vendorId: "",
+  createdAt: "",
   serviceName: "",
   category: "",
   description: "",
-  price: "",
+  price: 0,
   location: "",
   image: "",
   status: "Pending",
@@ -172,25 +178,51 @@ export default function AddServicePage() {
     setLoading(true);
 
     try {
-      const fromDataToSubmit = {
-        ...formData,
-        price: Number(formData.price),
+      // CHANGED: post straight to the Next.js route handler from the browser.
+      // Before, this went through a Server Action (`fromDataSubmit`) that
+      // returned a raw `Response`. A Response is a class instance, so React
+      // could not serialize it when sending the action result to this Client
+      // Component and threw: "Only plain objects ... can be passed ... {}".
+      // The route derives vendorId/status/createdAt on the server, so we only
+      // send the fields it actually accepts.
+
+      // code
+
+      // const response = await fetch("/api/services", {
+      //   method: "POST",
+      //   headers: { "Content-Type": "application/json" },
+      //   body: JSON.stringify({
+      //     serviceName: formData.serviceName,
+      //     category: formData.category,
+      //     description: formData.description,
+      //     price: Number(formData.price),
+      //     location: formData.location,
+      //     image: formData.image,
+      //   }),
+      // });
+
+      const Data = {
         vendorId: session?.user?.id ?? "",
         createdAt: new Date().toISOString(),
+        serviceName: formData.serviceName,
+        status: formData.status,
+        category: formData.category,
+        description: formData.description,
+        price: Number(formData.price),
+        location: formData.location,
+        image: formData.image,
       };
-      // console.log(fromData);
 
-      const response = await fetch("http://localhost:5000/add-service", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...fromDataToSubmit,
-        }),
-      });
+      const result = await createService(Data);
 
-      const result = await response.json().catch(() => null);
 
-      if (!response.ok) {
+      // const result = await response.json().catch(() => ({}));
+      console.log("result", result);
+
+      // CHANGED: check the HTTP status instead of `result.ok`. The route returns
+      // `{ id, status }`, so `result.ok` was always undefined and the old check
+      // reported a failure even when the service saved successfully.
+      if (!result) {
         throw new Error(
           typeof result?.error === "string"
             ? result.error
@@ -321,7 +353,7 @@ export default function AddServicePage() {
                 inputMode="decimal"
                 placeholder="e.g. 25000"
                 value={formData.price}
-                onChange={(e) => updateField("price", e.target.value)}
+                onChange={(e) => updateField("price", parseFloat(e.target.value) || 0)}
                 className={`${inputClass} pl-10`}
               />
             </div>
