@@ -1,7 +1,6 @@
 'use server'
 
 
-
 export const authProtect = async (url: string, method: string, data?: unknown) => {
     const response = await fetch(url, {
         method: method,

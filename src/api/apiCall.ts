@@ -6,10 +6,26 @@ import { updateDataType } from "@/app/dashboard/vendor/services/components/vendo
 const url = process.env.BACKEND_URL || "http://localhost:5000";
 
 
+export const allServices = async () => {
+    const res = await fetch(`${url}/api/services`, {
+        cache: "force-cache",
+    });
+    return res.json();
+}
+
+
+export const getServiceDtailsByID = async(serviceId:string)=>{
+    const response = await authProtect(`${url}/api/services/${serviceId}`, "GET");
+    return response.json();
+}
+
+
+
 export const getServices = async (vendorId: string | undefined) => {
     const response = await authProtect(`${url}/api/vendor/services/${vendorId}`, "GET");
     return response.json();
 }
+
 
 export const createService =async (data:IService)=> {
     const response = await authProtect(`${url}/add-service`, "POST", data);

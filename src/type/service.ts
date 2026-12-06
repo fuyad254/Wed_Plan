@@ -12,6 +12,9 @@ export interface IService {
   price: number;
   location: string;
   image: string;
+  // CHANGED: supports multiple service images when the backend sends an array.
+  // The existing `image` field is still used as a fallback.
+  images?: string[];
   status: string;
   available?: boolean;
   // CHANGED: boolean flag stored in the database for the availability toggle.

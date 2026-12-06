@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  
+  
   /* config options here */
   experimental: {
     agentFeedback: true,
@@ -9,7 +11,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "images.unsplash.com",
+        hostname: "**",
         pathname: "/**",
       },
     ],
@@ -26,5 +28,6 @@ const nextConfig: NextConfig = {
     },
   },
 };
+
 
 export default nextConfig;
