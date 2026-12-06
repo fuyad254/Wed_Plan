@@ -128,3 +128,20 @@ export const updateServiceAvailability = async (
 
     return data;
 }
+
+// show all user on admin manage user page
+export const getAllUsersOnAdminDashdoard = async () => {
+    const response = await authProtect(`${url}/api/admin/users`, "GET");
+    return response.json();
+}
+
+
+// CHANGED: admin action to block a user.
+export const blockUserAsAdmin = async (userId: string, isBlocked: boolean) => {
+    const response = await authProtect(
+        `${url}/api/admin/users/${userId}`,
+        "PATCH",
+        { isBlocked },
+    );
+    return response.json();
+}
