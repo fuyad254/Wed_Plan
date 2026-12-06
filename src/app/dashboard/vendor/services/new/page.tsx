@@ -192,6 +192,9 @@ export default function AddServicePage() {
         location: formData.location,
         image: formData.image,
         isActive: true,
+        isAvailable: true,
+        vendorName: session?.user?.name ?? "",
+        vendorEmail: session?.user?.email ?? "",
       };
 
       const result = await createService(Data);

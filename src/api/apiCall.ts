@@ -32,6 +32,79 @@ export const deleteService = async (serviceId: string) => {
     return response.json();
 }
 
+// CHANGED: admin action to approve / reject / change the status of a service.
+export const updateServiceStatusAsAdmin = async (
+    serviceId: string,
+    status: "pending" | "approved" | "rejected",
+    rejectionReason?: string,
+) => {
+    const payload = rejectionReason
+        ? { status, rejectionReason }
+        : { status };
+
+    const response = await authProtect(
+        `${url}/api/admin/services/${serviceId}`,
+        "PATCH",
+        payload,
+    );
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+        throw new Error(
+            typeof data?.error === "string"
+                ? data.error
+                : "Unable to update the service status. Please try again.",
+        );
+    }
+
+    return data;
+}
+
+// CHANGED: admin action to turn an approved service on/off (boolean `isActive`).
+export const updateServiceActiveStatusAsAdmin = async (
+    serviceId: string,
+    isActive: boolean,
+) => {
+    const response = await authProtect(
+        `${url}/api/admin/services/${serviceId}`,
+        "PATCH",
+        { isActive },
+    );
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+        throw new Error(
+            typeof data?.error === "string"
+                ? data.error
+                : "Unable to update the service status. Please try again.",
+        );
+    }
+
+    return data;
+}
+
+// CHANGED: admin action to delete an inappropriate service.
+export const deleteServiceAsAdmin = async (serviceId: string) => {
+    const response = await authProtect(
+        `${url}/api/admin/services/${serviceId}`,
+        "DELETE",
+    );
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+        throw new Error(
+            typeof data?.error === "string"
+                ? data.error
+                : "Unable to delete the service. Please try again.",
+        );
+    }
+
+    return data;
+}
+
 // CHANGED: send the boolean `isAvailable` flag to the backend PATCH endpoint.
 export const updateServiceAvailability = async (
     serviceId: string,

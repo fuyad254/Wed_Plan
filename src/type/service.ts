@@ -16,5 +16,9 @@ export interface IService {
   available?: boolean;
   // CHANGED: boolean flag stored in the database for the availability toggle.
   isAvailable?: boolean;
+  // CHANGED: boolean flag loaded from the database for the admin on/off switch.
   isActive?: boolean;
+  // CHANGED: optional note stored when an admin rejects a service.
+  rejectionReason?: string;
+  
 }
