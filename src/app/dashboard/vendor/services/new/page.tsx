@@ -180,28 +180,6 @@ export default function AddServicePage() {
     setLoading(true);
 
     try {
-      // CHANGED: post straight to the Next.js route handler from the browser.
-      // Before, this went through a Server Action (`fromDataSubmit`) that
-      // returned a raw `Response`. A Response is a class instance, so React
-      // could not serialize it when sending the action result to this Client
-      // Component and threw: "Only plain objects ... can be passed ... {}".
-      // The route derives vendorId/status/createdAt on the server, so we only
-      // send the fields it actually accepts.
-
-      // code
-
-      // const response = await fetch("/api/services", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify({
-      //     serviceName: formData.serviceName,
-      //     category: formData.category,
-      //     description: formData.description,
-      //     price: Number(formData.price),
-      //     location: formData.location,
-      //     image: formData.image,
-      //   }),
-      // });
 
       const Data = {
         vendorId: session?.user?.id ?? "",
@@ -213,13 +191,13 @@ export default function AddServicePage() {
         price: Number(formData.price),
         location: formData.location,
         image: formData.image,
+        isActive: true,
       };
 
       const result = await createService(Data);
 
 
       // const result = await response.json().catch(() => ({}));
-      console.log("result", result);
 
       // CHANGED: check the HTTP status instead of `result.ok`. The route returns
       // `{ id, status }`, so `result.ok` was always undefined and the old check

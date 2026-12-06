@@ -14,4 +14,7 @@ export interface IService {
   image: string;
   status: string;
   available?: boolean;
+  // CHANGED: boolean flag stored in the database for the availability toggle.
+  isAvailable?: boolean;
+  isActive?: boolean;
 }

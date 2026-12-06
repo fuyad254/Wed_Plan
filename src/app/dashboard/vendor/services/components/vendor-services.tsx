@@ -24,7 +24,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { IService } from "@/type/service";
-import { updateService } from "@/api/apiCall";
+// CHANGED: import the new availability action used by the toggle button.
+import {
+  deleteService,
+  updateService,
+  updateServiceAvailability,
+} from "@/api/apiCall";
 
 const SERVICE_CATEGORIES = [
   { value: "venue", label: "Venue" },
@@ -70,7 +75,9 @@ type EditFormData = {
 const getServiceId = (service?: IService | null) =>
   service?._id ?? service?.id ?? "";
 
-const isAvailable = (service: IService) => service.available !== false;
+// CHANGED: read the `isAvailable` DB field, falling back to the old `available` key.
+const isAvailable = (service: IService) =>
+  (service.isAvailable ?? service.available) !== false;
 
 const formatCategory = (category: string) =>
   CATEGORY_LABELS[category] ?? category;
@@ -253,6 +260,7 @@ function EditServiceForm({
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    
     event.preventDefault();
     setError("");
 
@@ -308,19 +316,22 @@ function EditServiceForm({
     };
 
     try {
-      const response = await updateService(serviceId, updateData);
-      console.log(response);
+      const result = await updateService(serviceId, updateData);
+      
       // The API may return the updated service directly or wrapped as { service }.
       // Normalize the shape so we don't read properties from undefined.
       
       
-      if (!response.acknowledged) {
+      if (!result) {
         throw new Error(
-          typeof (response as { error?: unknown })?.error === "string"
-            ? ((response as { error?: string }).error as string)
+          typeof result?.error === "string"
+            ? result.error
             : "Unable to update the service. Please try again.",
         );
       }
+
+      
+      window.location.reload();
 
       // Notify parent so it can show a success message and refresh the list.
       // onUpdated(updatedService);
@@ -536,6 +547,7 @@ type ServiceCardProps = {
   onView: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  // CHANGED: real toggle handler passed down from the parent.
   onToggleAvailability: () => void;
 };
 
@@ -545,6 +557,7 @@ function ServiceCard({
   onView,
   onEdit,
   onDelete,
+  // CHANGED: use the toggle passed from the parent instead of the old placeholder.
   onToggleAvailability,
 }: ServiceCardProps) {
   const available = isAvailable(service);
@@ -739,26 +752,14 @@ export function VendorServices({ services }: VendorServicesProps) {
     setFeedback(null);
 
     try {
-      const response = await fetch(`/api/services/${serviceId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ available: nextAvailable }),
-      });
+      // CHANGED: persist the boolean `isAvailable` value through the backend API.
+      await updateServiceAvailability(serviceId, nextAvailable);
 
-      const result = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        throw new Error(
-          typeof result?.error === "string"
-            ? result.error
-            : "Unable to update availability. Please try again.",
-        );
-      }
-
+      // CHANGED: keep the local list in sync once the database update succeeds.
       setItems((previous) =>
         previous.map((item) =>
           getServiceId(item) === serviceId
-            ? { ...item, available: nextAvailable }
+            ? { ...item, isAvailable: nextAvailable }
             : item,
         ),
       );
@@ -795,13 +796,11 @@ export function VendorServices({ services }: VendorServicesProps) {
     setDeleteError("");
 
     try {
-      const response = await fetch(`/api/services/${serviceId}`, {
-        method: "DELETE",
-      });
+      const result = await deleteService(serviceId);
 
-      const result = await response.json().catch(() => null);
+      
 
-      if (!response.ok) {
+      if (!result) {
         throw new Error(
           typeof result?.error === "string"
             ? result.error
@@ -809,13 +808,9 @@ export function VendorServices({ services }: VendorServicesProps) {
         );
       }
 
-      setItems((previous) =>
-        previous.filter((item) => getServiceId(item) !== serviceId),
-      );
-      setFeedback({
-        type: "success",
-        message: `"${deleting.serviceName}" was deleted.`,
-      });
+      
+      router.push("/dashboard/vendor/services");
+      router.refresh();
       setDeleting(null);
     } catch (error) {
       setDeleteError(
@@ -904,7 +899,7 @@ export function VendorServices({ services }: VendorServicesProps) {
                   setDeleteError("");
                   setDeleting(service);
                 }}
-                onToggleAvailability={() => void toggleAvailability(service)}
+                onToggleAvailability={() => toggleAvailability(service)}
               />
             );
           })}
