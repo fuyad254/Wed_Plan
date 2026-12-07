@@ -2,6 +2,7 @@
 import { IService } from "@/type/service";
 import { authProtect } from "./authProtect/action";
 import { updateDataType } from "@/app/dashboard/vendor/services/components/vendor-services";
+import { IBooking } from "@/type/booking";
 
 const url = process.env.BACKEND_URL || "http://localhost:5000";
 
@@ -21,6 +22,7 @@ export const getServiceDtailsByID = async(serviceId:string)=>{
 
 
 
+
 export const getServices = async (vendorId: string | undefined) => {
     const response = await authProtect(`${url}/api/vendor/services/${vendorId}`, "GET");
     return response.json();
@@ -32,6 +34,15 @@ export const createService =async (data:IService)=> {
     // const response = await submit.json();
     return response.json();
 }
+
+
+
+export const createBookingRequest = async (data:IBooking)=>{
+    const response = await authProtect(`${url}/api/customar/booking`, "POST", data);
+    return response.json();
+}
+
+
 
 export const getAllSetviceOnAdminDashdoard = async () => {
     const response = await authProtect(`${url}/api/admin/services`, "GET");

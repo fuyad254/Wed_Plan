@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import {
   CalendarCheck,
   CalendarDays,
@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { IService } from "@/type/service";
 import { authClient } from "@/app/lib/auth-client";
+import { createBookingRequest } from "@/api/apiCall";
 
 type ServiceBookingCardProps = {
   service: IService;
@@ -31,6 +32,8 @@ const formatPrice = (price: number) =>
     maximumFractionDigits: 0,
   }).format(Number(price) || 0);
 
+const bookingStorageChangedEvent = "wedplan-booking-storage-changed";
+
 // CHANGED: booking is now an interactive client component.
 // It contains the ready-made onClick handler for the "Book This Service" button.
 export function ServiceBookingCard({
@@ -41,14 +44,59 @@ export function ServiceBookingCard({
   const [feedback, setFeedback] = useState<BookingFeedback | null>(null);
   // CHANGED: the booking date is now selected on the page.
   const [bookingDate, setBookingDate] = useState("");
+  // Optional message the customer can include with the booking request.
+  const [message, setMessage] = useState("");
+  const { data: session } = authClient.useSession();
 
   const isAvailable = (service.isAvailable ?? service.available) !== false;
   const serviceId = service._id ?? service.id ?? fallbackId;
+  const bookingStorageKey = `wedplan-booking:${serviceId}:${session?.user?.id ?? "guest"}`;
+
+  const subscribeToBooking = useCallback(
+    (onStoreChange: () => void) => {
+      const handleStorageChange = (event: Event) => {
+        if (
+          event.type === bookingStorageChangedEvent ||
+          (event instanceof StorageEvent && event.key === bookingStorageKey)
+        ) {
+          onStoreChange();
+        }
+      };
+
+      window.addEventListener("storage", handleStorageChange);
+      window.addEventListener(bookingStorageChangedEvent, handleStorageChange);
+      return () => {
+        window.removeEventListener("storage", handleStorageChange);
+        window.removeEventListener(bookingStorageChangedEvent, handleStorageChange);
+      };
+    },
+    [bookingStorageKey],
+  );
+  const getBookingSnapshot = useCallback(() => {
+    try {
+      return localStorage.getItem(bookingStorageKey) === "1";
+    } catch {
+      return false;
+    }
+  }, [bookingStorageKey]);
+  const hasBooked = useSyncExternalStore(
+    subscribeToBooking,
+    getBookingSnapshot,
+    () => false,
+  );
+  const visibleFeedback =
+    feedback ??
+    (hasBooked
+      ? {
+          type: "success" as const,
+          message: "You have already booked this service.",
+        }
+      : null);
 
   // CHANGED: click handler for the booking button.
   // The payload is ready — add your POST API inside the marked TODO block below.
   const handleBookService = async () => {
-    if (isSubmitting || !isAvailable) return;
+    if (isSubmitting || !isAvailable || hasBooked) return;
 
     // CHANGED: booking date is required and must not be in the past.
     if (!bookingDate) {
@@ -79,67 +127,69 @@ export function ServiceBookingCard({
       return;
     }
 
+    if (!session?.user) {
+      setFeedback({
+        type: "error",
+        message: "Please sign in to book this service.",
+      });
+      return;
+    }
+
+    if (session.user.role !== "customer") {
+      setFeedback({
+        type: "error",
+        message: "Only customers can book this service.",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     setFeedback(null);
 
-    const { data: session } = authClient.useSession();
-
     // Send this payload to your booking API.
-    // Add more fields here if the backend needs them (guests, note, etc.).
-
+    // Add more fields here if the backend needs them.
     const bookingPayload = {
       serviceId,
       vendorId: service.vendorId,
-      customId: session?.user.id,
-      eventLocation: service.location,
-      status: "pending",
+      customerId: session.user.id,
+      customerEmail: session.user.email,
       serviceName: service.serviceName,
       price: service.price,
-      // CHANGED: selected booking date is included in the payload.
+      eventLocation: service.location,
       bookingDate,
+      message: message.trim(),
+      status: "pending",
+      createdAt: new Date().toISOString(),
     };
-    console.log(bookingPayload);
-    if (session?.user.role === "customer") {
-      try {
-        // =====================================================================
-        // TODO: ADD YOUR POST API HERE
-        // Replace the console.log below with your real request.
-        //
-        // Example:
-        // const response = await fetch("/api/bookings", {
-        //   method: "POST",
-        //   headers: { "Content-Type": "application/json" },
-        //   body: JSON.stringify(bookingPayload),
-        // });
-        //
-        // if (!response.ok) {
-        //   throw new Error("Unable to create the booking. Please try again.");
-        // }
-        //
-        // const result = await response.json();
-        // setFeedback({
-        //   type: "success",
-        //   message: "Booking request sent successfully.",
-        // });
-        // =====================================================================
 
-        console.log("Booking payload ready for POST API:", bookingPayload);
+    try {
+      const result = await createBookingRequest(bookingPayload);
 
-        setFeedback({
-          type: "info",
-          message: `Booking date ${bookingDate} is ready. Add your POST API call inside handleBookService to submit the request.`,
-        });
-      } catch (error) {
-        setFeedback({
-          type: "error",
-          message:
-            error instanceof Error
-              ? error.message
-              : "Unable to book this service. Please try again.",
-        });
-      } finally {
-        setIsSubmitting(false);
+      if (!result) {
+        throw new Error("Unable to create the booking. Please try again.");
       }
+
+      try {
+        localStorage.setItem(bookingStorageKey, "1");
+        window.dispatchEvent(new Event(bookingStorageChangedEvent));
+      } catch {
+        // Ignore storage access issues.
+      }
+
+      setFeedback({
+        type: "success",
+        message: "Booking request sent successfully.",
+      });
+    } catch (error) {
+      setFeedback({
+        type: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Unable to book this service. Please try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -205,7 +255,7 @@ export function ServiceBookingCard({
                 setBookingDate(event.target.value);
                 setFeedback(null);
               }}
-              disabled={!isAvailable || isSubmitting}
+              disabled={!isAvailable || isSubmitting || hasBooked}
               className="h-12 w-full rounded-xl border border-[#E5E2D5] bg-white pl-10 pr-3 text-sm text-[#344B3D] outline-none transition-colors focus:border-[#526B5A] focus-visible:ring-3 focus-visible:ring-[#526B5A]/20 disabled:cursor-not-allowed disabled:bg-[#F8F7F0] disabled:text-[#8A8D82]"
             />
           </div>
@@ -215,16 +265,47 @@ export function ServiceBookingCard({
           </p>
         </div>
 
+        <div className="space-y-2">
+          <label
+            htmlFor="booking-message"
+            className="block text-sm font-semibold text-[#344B3D]"
+          >
+            Message{" "}
+            <span className="font-normal text-[#8A8D82]">(optional)</span>
+          </label>
+
+          <textarea
+            id="booking-message"
+            value={message}
+            onChange={(event) => {
+              setMessage(event.target.value);
+              setFeedback(null);
+            }}
+            disabled={!isAvailable || isSubmitting || hasBooked}
+            placeholder="Share any details the vendor should know..."
+            rows={4}
+            className="w-full rounded-xl border border-[#E5E2D5] bg-white px-3 py-3 text-sm text-[#344B3D] outline-none transition-colors placeholder:text-[#A7A99F] focus:border-[#526B5A] focus-visible:ring-3 focus-visible:ring-[#526B5A]/20 disabled:cursor-not-allowed disabled:bg-[#F8F7F0] disabled:text-[#8A8D82]"
+          />
+          <p className="text-[11px] leading-5 text-[#777A6D]">
+            Add a note for the vendor, such as event size or special requests.
+          </p>
+        </div>
+
         <Button
           type="button"
           onClick={() => void handleBookService()}
-          disabled={!isAvailable || isSubmitting}
+          disabled={!isAvailable || isSubmitting || hasBooked}
           className="h-12 w-full rounded-xl bg-[#344B3D] text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#526B5A] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? (
             <>
               <Loader2 className="size-4 animate-spin" />
               Sending request...
+            </>
+          ) : hasBooked ? (
+            <>
+              <CircleCheck className="size-4" />
+              Already Booked
             </>
           ) : (
             <>
@@ -234,20 +315,20 @@ export function ServiceBookingCard({
           )}
         </Button>
 
-        {feedback && (
+        {visibleFeedback && (
           <div
             role="status"
             aria-live="polite"
-            className={`flex items-start gap-2 rounded-xl border p-3 text-xs leading-5 ${feedbackStyles}`}
+            className={`flex items-start gap-2 rounded-xl border p-3 text-xs leading-5 ${visibleFeedback.type === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : visibleFeedback.type === "error" ? "border-red-200 bg-red-50 text-red-600" : "border-amber-200 bg-amber-50 text-amber-700"}`}
           >
-            {feedback.type === "success" ? (
+            {visibleFeedback.type === "success" ? (
               <CircleCheck className="mt-0.5 size-4 shrink-0" />
-            ) : feedback.type === "error" ? (
+            ) : visibleFeedback.type === "error" ? (
               <XCircle className="mt-0.5 size-4 shrink-0" />
             ) : (
               <Info className="mt-0.5 size-4 shrink-0" />
             )}
-            <span>{feedback.message}</span>
+            <span>{visibleFeedback.message}</span>
           </div>
         )}
 
