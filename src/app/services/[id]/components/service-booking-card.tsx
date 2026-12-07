@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import {
   CalendarCheck,
   CalendarDays,
@@ -18,6 +18,8 @@ import { createBookingRequest } from "@/api/apiCall";
 type ServiceBookingCardProps = {
   service: IService;
   fallbackId: string;
+  // CHANGED: computed on the server from the customer's real bookings.
+  alreadyBooked?: boolean;
 };
 
 type BookingFeedback = {
@@ -32,13 +34,12 @@ const formatPrice = (price: number) =>
     maximumFractionDigits: 0,
   }).format(Number(price) || 0);
 
-const bookingStorageChangedEvent = "wedplan-booking-storage-changed";
-
 // CHANGED: booking is now an interactive client component.
 // It contains the ready-made onClick handler for the "Book This Service" button.
 export function ServiceBookingCard({
   service,
   fallbackId,
+  alreadyBooked = false,
 }: ServiceBookingCardProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<BookingFeedback | null>(null);
@@ -50,40 +51,11 @@ export function ServiceBookingCard({
 
   const isAvailable = (service.isAvailable ?? service.available) !== false;
   const serviceId = service._id ?? service.id ?? fallbackId;
-  const bookingStorageKey = `wedplan-booking:${serviceId}:${session?.user?.id ?? "guest"}`;
 
-  const subscribeToBooking = useCallback(
-    (onStoreChange: () => void) => {
-      const handleStorageChange = (event: Event) => {
-        if (
-          event.type === bookingStorageChangedEvent ||
-          (event instanceof StorageEvent && event.key === bookingStorageKey)
-        ) {
-          onStoreChange();
-        }
-      };
+  // CHANGED: the booked flag is seeded from the server (real bookings) and
+  // then updated locally after a successful request. No localStorage anymore.
+  const [hasBooked, setHasBooked] = useState(Boolean(alreadyBooked));
 
-      window.addEventListener("storage", handleStorageChange);
-      window.addEventListener(bookingStorageChangedEvent, handleStorageChange);
-      return () => {
-        window.removeEventListener("storage", handleStorageChange);
-        window.removeEventListener(bookingStorageChangedEvent, handleStorageChange);
-      };
-    },
-    [bookingStorageKey],
-  );
-  const getBookingSnapshot = useCallback(() => {
-    try {
-      return localStorage.getItem(bookingStorageKey) === "1";
-    } catch {
-      return false;
-    }
-  }, [bookingStorageKey]);
-  const hasBooked = useSyncExternalStore(
-    subscribeToBooking,
-    getBookingSnapshot,
-    () => false,
-  );
   const visibleFeedback =
     feedback ??
     (hasBooked
@@ -169,12 +141,9 @@ export function ServiceBookingCard({
         throw new Error("Unable to create the booking. Please try again.");
       }
 
-      try {
-        localStorage.setItem(bookingStorageKey, "1");
-        window.dispatchEvent(new Event(bookingStorageChangedEvent));
-      } catch {
-        // Ignore storage access issues.
-      }
+      // CHANGED: mark the card as booked locally; the server now persists and
+      // reports this state on future visits.
+      setHasBooked(true);
 
       setFeedback({
         type: "success",
@@ -192,13 +161,6 @@ export function ServiceBookingCard({
       setIsSubmitting(false);
     }
   };
-
-  const feedbackStyles =
-    feedback?.type === "success"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-      : feedback?.type === "error"
-        ? "border-red-200 bg-red-50 text-red-600"
-        : "border-amber-200 bg-amber-50 text-amber-700";
 
   return (
     <div className="overflow-hidden rounded-3xl border border-[#E5E2D5] bg-white shadow-sm">

@@ -22,6 +22,12 @@ export const getServiceDtailsByID = async(serviceId:string)=>{
 
 
 
+export const getBookingOnCostomerDashboard= async(custometId:string | undefined)=>{
+    const response = await authProtect(`${url}/api/customer/bookings/${custometId}`, "GET");
+    return response.json();
+}
+
+
 
 export const getServices = async (vendorId: string | undefined) => {
     const response = await authProtect(`${url}/api/vendor/services/${vendorId}`, "GET");
@@ -35,6 +41,23 @@ export const createService =async (data:IService)=> {
     return response.json();
 }
 
+
+export const cencelBookingFormCustomerDashboard= async (bookingId: string | undefined)  => {
+    const response = await authProtect(`${url}/api/customer/booking/${bookingId}`, "DELETE");
+
+    // CHANGED: tolerate empty (204) responses and surface real HTTP errors.
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+        throw new Error(
+            typeof data?.error === "string"
+                ? data.error
+                : "Unable to cancel this booking. Please try again.",
+        );
+    }
+
+    return data;
+}
 
 
 export const createBookingRequest = async (data:IBooking)=>{

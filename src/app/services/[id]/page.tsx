@@ -1,4 +1,13 @@
-import { getServiceDtailsByID } from "@/api/apiCall";
+import {
+  getBookingOnCostomerDashboard,
+  getServiceDtailsByID,
+} from "@/api/apiCall";
+import { auth } from "@/app/lib/auth";
+import {
+  hasActiveBookingForService,
+  normalizeBookings,
+  type BookingLike,
+} from "@/app/lib/bookings";
 import type { IService } from "@/type/service";
 import {
   CalendarDays,
@@ -10,6 +19,7 @@ import {
   Tag,
 } from "lucide-react";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ServiceBookingCard } from "./components/service-booking-card";
@@ -133,6 +143,29 @@ async function ServiceDetails({ params }: PageProps) {
   const vendorName = service.vendorName?.trim() || "WedPlan Vendor";
   const vendorInitial = vendorName.charAt(0).toUpperCase() || "V";
   const isAvailable = (service.isAvailable ?? service.available) !== false;
+
+  // CHANGED: the "Already Booked" state now comes from the backend instead of
+  // localStorage. We load the signed-in customer's bookings and look for an
+  // active (pending/approved/confirmed) booking for this service. Cancelling a
+  // booking in the dashboard therefore re-enables the button on the next visit.
+  const serviceId = service._id ?? service.id ?? id;
+  let alreadyBooked = false;
+
+  try {
+    const session = await auth.api.getSession({ headers: await headers() });
+    const customerId = session?.session?.userId;
+
+    if (customerId) {
+      const result = await getBookingOnCostomerDashboard(customerId);
+      alreadyBooked = hasActiveBookingForService(
+        normalizeBookings<BookingLike>(result),
+        serviceId,
+      );
+    }
+  } catch {
+    // If the booking lookup fails, keep the service bookable.
+    alreadyBooked = false;
+  }
 
   return (
     <main className="min-h-screen bg-[#F8F7F0]">
@@ -314,7 +347,11 @@ async function ServiceDetails({ params }: PageProps) {
 
           {/* Price + booking option */}
           <aside className="lg:sticky lg:top-24">
-            <ServiceBookingCard service={service} fallbackId={id} />
+            <ServiceBookingCard
+              service={service}
+              fallbackId={id}
+              alreadyBooked={alreadyBooked}
+            />
           </aside>
         </div>
       </section>
