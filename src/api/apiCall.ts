@@ -186,6 +186,24 @@ export const getAllUsersOnAdminDashdoard = async () => {
 }
 
 
+//show booking request request on vendor dashboard
+export const getBookingRequestOnVandorDashboard= async (vendorId:string | undefined)=>{
+    const response= await authProtect (`${url}/api/vendor/booking-request/${vendorId}`, "GET");
+    return response.json();
+}
+
+
+// booking request accept or reject on vendor dashboard
+export const updateBookingStatusAsVendor = async (bookingID: string, status: string ) => {
+    const response = await authProtect(
+        `${url}/api/vendor/booking-status/${bookingID}`,
+        "PATCH",
+        { status },
+    );
+    return response.json();
+}
+
+
 // CHANGED: admin action to block a user.
 export const blockUserAsAdmin = async (userId: string, isBlocked: boolean) => {
     const response = await authProtect(
