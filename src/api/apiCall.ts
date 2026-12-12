@@ -20,7 +20,11 @@ export const getServiceDtailsByID = async(serviceId:string)=>{
     return response.json();
 }
 
-
+//vendor get dashboard overview data
+export const getVendorDashboardOverviewByID= async(vendorId: string | undefined)=>{
+    const response = await authProtect(`${url}/api/vendor/overview/${vendorId}`, "GET");
+    return response.json();
+}
 
 export const getBookingOnCostomerDashboard= async(custometId:string | undefined)=>{
     const response = await authProtect(`${url}/api/customer/bookings/${custometId}`, "GET");
