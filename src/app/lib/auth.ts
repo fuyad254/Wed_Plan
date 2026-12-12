@@ -15,6 +15,13 @@ export const auth = betterAuth({
     enabled: true,
   },
    user: {
+    // Allow users to change their sign-in email from the profile settings page.
+    // Email verification is not configured in this project, so unverified
+    // accounts can update their email immediately.
+    changeEmail: {
+      enabled: true,
+      updateEmailWithoutVerification: true,
+    },
     additionalFields: {
       role: {
         type: "string",
@@ -30,6 +37,24 @@ export const auth = betterAuth({
           type: "string",
           defaultValue: "free",
         },
+         location: {
+      type: "string",
+      required: false,
+      input: true,
+      defaultValue: "",
+    },
+    phone: {
+      type: "string",
+      required: false,
+      input: true,
+      defaultValue: "",
+    },
+    bio: {
+      type: "string",
+      required: false,
+      input: true,
+      defaultValue: "",
+    },
     },
   },
 });

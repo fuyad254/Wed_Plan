@@ -32,6 +32,13 @@ export const getCustomerDashboardOverviewByID= async(customerId: string | undefi
     return response.json();
 }
 
+//admin get dashboard overview data
+export const getAdminDashboardOverviewByID= async()=>{
+    const response = await authProtect(`${url}/api/admin/overview`, "GET");
+    return response.json();
+}
+
+
 export const getBookingOnCostomerDashboard= async(custometId:string | undefined)=>{
     const response = await authProtect(`${url}/api/customer/bookings/${custometId}`, "GET");
     return response.json();
