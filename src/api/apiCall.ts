@@ -37,9 +37,15 @@ export const getServices = async (vendorId: string | undefined) => {
 
 export const createService =async (data:IService)=> {
     const response = await authProtect(`${url}/add-service`, "POST", data);
-    // const response = await submit.json();
     return response.json();
 }
+
+//check add service count for vendor
+export const countAddServiceForVendor= async (vendorId: string | undefined)=>{
+    const response = await authProtect (`${url}/api/services/${vendorId}`, "GET")
+    return response.json()
+}
+
 
 
 export const cencelBookingFormCustomerDashboard= async (bookingId: string | undefined)  => {
@@ -65,7 +71,11 @@ export const createBookingRequest = async (data:IBooking)=>{
     return response.json();
 }
 
-
+//payment veryfy and add to the database for vendor
+export const paymentVerifyAndAddtoDatabase = async (sessionId:string)=>{
+    const response = await authProtect(`${url}/api/payment/checkout-verify`, "POST", {sessionId});
+    return response.json();
+}
 
 export const getAllSetviceOnAdminDashdoard = async () => {
     const response = await authProtect(`${url}/api/admin/services`, "GET");

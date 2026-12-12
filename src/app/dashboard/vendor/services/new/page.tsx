@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/app/lib/auth-client";
-import { createService } from "@/api/apiCall";
+import { countAddServiceForVendor, createService } from "@/api/apiCall";
 
 
 const SERVICE_CATEGORIES = [
@@ -164,9 +164,16 @@ export default function AddServicePage() {
     return "";
   };
 
+
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-
+    const countResult = await countAddServiceForVendor(session?.session.userId)
+    const checkPlan= session?.user.subscriptionPlan
+    if(countResult.count > 3 && checkPlan==="free"){
+      router.push("/payment")
+      return
+    }
     setError("");
     setSuccess("");
 
@@ -182,7 +189,7 @@ export default function AddServicePage() {
     try {
 
       const Data = {
-        vendorId: session?.user?.id ?? "",
+        vendorId: session?.session?.userId ?? "",
         createdAt: new Date().toISOString(),
         serviceName: formData.serviceName,
         status: formData.status,

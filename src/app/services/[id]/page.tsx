@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   getBookingOnCostomerDashboard,
   getServiceDtailsByID,
@@ -92,6 +93,36 @@ const normalizeServicePayload = (payload: unknown): IService | null => {
 
   return null;
 };
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { id } = await params;
+
+  try {
+    const payload = await getServiceDtailsByID(id);
+    const service = normalizeServicePayload(payload);
+
+    if (service?.serviceName) {
+      const description = service.description?.trim();
+
+      return {
+        title: service.serviceName,
+        description:
+          description && description.length > 0
+            ? description.slice(0, 160)
+            : `Book ${service.serviceName} on WedPlan.`,
+      };
+    }
+  } catch {
+    // Fall back to a generic title when service details are unavailable.
+  }
+
+  return {
+    title: "Service Details",
+    description: "View wedding service details and book with confidence on WedPlan.",
+  };
+}
 
 // CHANGED: supports multiple images when the backend sends `images`.
 // The old single `image` field is still used as a fallback.

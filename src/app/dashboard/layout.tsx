@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "./components/appsidebar";
+
+export const metadata: Metadata = {
+  title: "Dashboard",
+  description: "Manage your WedPlan account, bookings, and services.",
+};
 
 const DashboardLayout = ({ children }: LayoutProps<"/dashboard">) => {
   return (

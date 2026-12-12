@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import { allServices } from "@/api/apiCall";
 import type { IService } from "@/type/service";
 import { ArrowRight, MapPin, Store, Tag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Browse Services",
+  description:
+    "Explore trusted wedding venues, photographers, caterers, decorators, and more to plan your perfect day.",
+};
 
 const formatPrice = (price: number) =>
   new Intl.NumberFormat("en-US", {
