@@ -92,6 +92,13 @@ export const deleteService = async (serviceId: string) => {
     return response.json();
 }
 
+//admin get all transaction information on the dashboard
+export const getTransactionInfoOnAdminDashboard= async () => {
+    const response = await authProtect(`${url}/api/admin/transactions`, "GET");
+    return response.json();
+}
+
+
 // CHANGED: admin action to approve / reject / change the status of a service.
 export const updateServiceStatusAsAdmin = async (
     serviceId: string,
