@@ -9,7 +9,7 @@ const url = process.env.BACKEND_URL || "http://localhost:5000";
 
 export const allServices = async () => {
     const res = await fetch(`${url}/api/services`, {
-        cache: "force-cache",
+        // cache: "force-cache",
     });
     return res.json();
 }
@@ -23,6 +23,12 @@ export const getServiceDtailsByID = async(serviceId:string)=>{
 //vendor get dashboard overview data
 export const getVendorDashboardOverviewByID= async(vendorId: string | undefined)=>{
     const response = await authProtect(`${url}/api/vendor/overview/${vendorId}`, "GET");
+    return response.json();
+}
+
+//customer get dashboard overview data
+export const getCustomerDashboardOverviewByID= async(customerId: string | undefined)=>{
+    const response = await authProtect(`${url}/api/customer/overview/${customerId}`, "GET");
     return response.json();
 }
 
@@ -46,7 +52,7 @@ export const createService =async (data:IService)=> {
 
 //check add service count for vendor
 export const countAddServiceForVendor= async (vendorId: string | undefined)=>{
-    const response = await authProtect (`${url}/api/services/${vendorId}`, "GET")
+    const response = await authProtect (`${url}/api/services/count/${vendorId}`, "GET")
     return response.json()
 }
 

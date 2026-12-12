@@ -1,11 +1,10 @@
-import React from 'react';
+import { PageLoading } from "@/components/shared/page-loading";
 
-const loading = () => {
-    return (
-        <div>
-            loading...
-        </div>
-    );
-};
-
-export default loading;
+export default function Loading() {
+  return (
+    <PageLoading
+      title="Loading subscription details"
+      description="Checking your current plan and premium features."
+    />
+  );
+}

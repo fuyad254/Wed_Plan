@@ -1,11 +1,10 @@
-import React from 'react';
+import { PageLoading } from "@/components/shared/page-loading";
 
-const loading = () => {
-    return (
-        <div>
-            loading
-        </div>
-    );
-};
-
-export default loading;
+export default function Loading() {
+  return (
+    <PageLoading
+      title="Preparing secure checkout"
+      description="Reviewing your booking details and getting payment ready."
+    />
+  );
+}
