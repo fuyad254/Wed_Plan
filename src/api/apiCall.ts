@@ -14,6 +14,11 @@ export const allServices = async (query = "") => {
     return res.json();
 }
 
+// get letest service for homepage
+export const getLetestService = async()=>{
+    const response = await authProtect(`${url}/api/services/letest`, "GET");
+    return response.json();
+}
 
 export const getServiceDtailsByID = async(serviceId:string)=>{
     const response = await authProtect(`${url}/api/services/${serviceId}`, "GET");

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import HeroBanner from "@/components/homeSection/banner";
+import FeaturedWeddingServices from "../../components/homeSection/featuredWeddingServices";
 
 export const metadata: Metadata = {
   title: "Home",
@@ -11,6 +12,7 @@ export default function Home() {
   return (
     <>
     <HeroBanner/>
+    <FeaturedWeddingServices/>
     </>
   );
 }

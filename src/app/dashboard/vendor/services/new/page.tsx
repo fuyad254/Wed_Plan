@@ -24,11 +24,12 @@ import { countAddServiceForVendor, createService } from "@/api/apiCall";
 
 
 const SERVICE_CATEGORIES = [
-  { value: "venue", label: "Venue" },
-  { value: "photography", label: "Photography" },
-  { value: "catering", label: "Catering" },
-  { value: "decoration", label: "Decoration" },
-  { value: "makeup", label: "Makeup Artist" },
+  { value: "photography-videography", label: "Photography & Videography" },
+  { value: "wedding-venues", label: "Wedding Venues" },
+  { value: "decoration-florist", label: "Decoration & Florist" },
+  { value: "catering-services", label: "Catering Services" },
+  { value: "makeup-styling", label: "Makeup & Styling" },
+  { value: "wedding-fashion", label: "Wedding Fashion" },
 ];
 
 type ServiceFormData = {

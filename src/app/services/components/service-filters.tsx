@@ -37,11 +37,12 @@ const initialFilters: ServiceFilterState = {
 
 // Fixed category list so the options never change as services are filtered out.
 export const categoryOptions = [
-  { value: "venue", label: "Venue" },
-  { value: "photography", label: "Photography" },
-  { value: "catering", label: "Catering" },
-  { value: "decoration", label: "Decoration" },
-  { value: "makeup", label: "Makeup Artist" },
+  { value: "photography-videography", label: "Photography & Videography" },
+  { value: "wedding-venues", label: "Wedding Venues" },
+  { value: "decoration-florist", label: "Decoration & Florist" },
+  { value: "catering-services", label: "Catering Services" },
+  { value: "makeup-styling", label: "Makeup & Styling" },
+  { value: "wedding-fashion", label: "Wedding Fashion" },
 ];
 
 const sortOptions: { value: ServiceSort; label: string }[] = [
