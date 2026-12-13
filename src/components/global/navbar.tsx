@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/sheet";
 import { authClient } from "@/app/lib/auth-client";
 import { getDashboardPath, normalizeRole } from "@/app/lib/roles";
+import toast from "react-hot-toast";
 
 interface NavbarProps {
   onLogout?: () => void;
@@ -109,6 +110,9 @@ const Navbar = ({ onLogout }: NavbarProps) => {
   const handleLogout = async () => {
     try {
       await authClient.signOut();
+      toast.success("You have been signed out.");
+    } catch {
+      toast.error("Unable to sign out. Please try again.");
     } finally {
       setMobileMenuOpen(false);
       onLogout?.();

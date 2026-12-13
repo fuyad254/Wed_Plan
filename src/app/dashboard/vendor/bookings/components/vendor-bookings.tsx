@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { IBooking } from "@/type/booking";
 import { updateBookingStatusAsVendor } from "@/api/apiCall";
+import toast from "react-hot-toast";
 
 // CHANGED: the vendor API returns the booking document directly with string
 // references (serviceId, customerId) and top-level booking fields. No
@@ -154,11 +155,13 @@ export function VendorBookings({ bookings }: VendorBookingsProps) {
     const bookingId = getBookingId(booking);
 
     if (!bookingId) {
+      const message =
+        "Booking ID is missing. Unable to process this booking request.";
       setFeedback({
         type: "error",
-        message:
-          "Booking ID is missing. Unable to process this booking request.",
+        message,
       });
+      toast.error(message);
       return;
     }
 
@@ -199,14 +202,21 @@ export function VendorBookings({ bookings }: VendorBookingsProps) {
             ? "Booking request accepted successfully."
             : "Booking request rejected successfully.",
       });
+      toast.success(
+        nextStatus === "accepted"
+          ? "Booking request accepted."
+          : "Booking request rejected.",
+      );
     } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to update this booking request. Please try again.";
       setFeedback({
         type: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Unable to update this booking request. Please try again.",
+        message,
       });
+      toast.error(message);
     } finally {
       setProcessing(null);
     }

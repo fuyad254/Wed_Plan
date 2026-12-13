@@ -20,14 +20,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-    /*
-     * Protect every route except:
-     * - the home page ("/")
-     * - the public services pages ("/services", "/services/[id]")
-     * - the sign-in and sign-up pages
-     * - the blocked-user page (otherwise blocked users would loop forever)
-     * - API routes, Next.js internals, and static files
-     */
     matcher: [
         '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|sign-in|sign-up|user-block|services$|$).*)',
     ],

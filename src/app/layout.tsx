@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Toaster } from "react-hot-toast";
 import "./globals.css";
 import Fotter from "@/components/global/fotter";
 import Navbar from "@/components/global/navbar";
@@ -36,6 +37,36 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Navbar />
       {children}
       <Fotter />
+
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          duration: 4000,
+          style: {
+            background: "#FFFFFF",
+            color: "#344B3D",
+            border: "1px solid #E5E2D5",
+            borderRadius: "12px",
+            padding: "12px 16px",
+            boxShadow: "0 14px 35px -18px rgba(52, 75, 61, 0.45)",
+            fontSize: "14px",
+            maxWidth: "420px",
+          },
+          success: {
+            iconTheme: {
+              primary: "#526B5A",
+              secondary: "#FFFFFF",
+            },
+          },
+          error: {
+            duration: 5000,
+            iconTheme: {
+              primary: "#DC2626",
+              secondary: "#FFFFFF",
+            },
+          },
+        }}
+      />
 
       </body>
     </html>

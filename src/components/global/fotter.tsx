@@ -1,4 +1,5 @@
 'use client'
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   Heart,
@@ -7,8 +8,27 @@ import {
   Phone,
   ArrowRight,
 } from "lucide-react";
+import toast from "react-hot-toast";
 
 const Footer = () => {
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+
+  const handleNewsletterSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const email = newsletterEmail.trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+
+    toast.success(
+      "You're subscribed! Wedding inspiration is on its way to your inbox.",
+    );
+    setNewsletterEmail("");
+  };
+
   return (
     <footer className="bg-[#344B3D] text-[#F8F7F0]">
       {/* Newsletter Section */}
@@ -29,13 +49,15 @@ const Footer = () => {
             </div>
 
             <form
-              onSubmit={(e) => e.preventDefault()}
+              onSubmit={handleNewsletterSubmit}
               className="flex w-full max-w-md items-center rounded-full bg-[#F8F7F0] p-1.5"
             >
               <input
                 type="email"
                 required
                 placeholder="Enter your email"
+                value={newsletterEmail}
+                onChange={(event) => setNewsletterEmail(event.target.value)}
                 className="min-w-0 flex-1 bg-transparent px-4 text-sm text-[#344B3D] outline-none placeholder:text-[#777A6D]"
               />
               <button

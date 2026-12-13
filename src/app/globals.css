@@ -128,3 +128,59 @@
     @apply font-sans;
   }
 }
+
+/*
+ * Shared motion for the 404 and error screens. These are plain CSS animations
+ * so the server-rendered `not-found.tsx` stays a Server Component (no client
+ * JavaScript shipped for every page just to animate it). Every usage pairs the
+ * class with `motion-reduce:animate-none`.
+ */
+@theme {
+  --animate-wed-fade-up: wed-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-wed-float: wed-float 7s ease-in-out infinite;
+  --animate-wed-float-slow: wed-float 11s ease-in-out infinite;
+  --animate-wed-spin-slow: wed-spin 30s linear infinite;
+  --animate-wed-pulse-ring: wed-pulse-ring 3.4s ease-out infinite;
+
+  @keyframes wed-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes wed-float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(-2deg);
+    }
+    50% {
+      transform: translateY(-16px) rotate(2deg);
+    }
+  }
+
+  @keyframes wed-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes wed-pulse-ring {
+    0% {
+      opacity: 0.5;
+      transform: scale(0.92);
+    }
+    70% {
+      opacity: 0;
+      transform: scale(1.22);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.22);
+    }
+  }
+}

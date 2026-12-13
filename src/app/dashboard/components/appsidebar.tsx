@@ -32,6 +32,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import toast from "react-hot-toast";
 
 type MenuItem = {
   id: string;
@@ -146,6 +147,9 @@ export function AppSidebar() {
   const handleSignOut = async () => {
     try {
       await authClient.signOut();
+      toast.success("You have been signed out.");
+    } catch {
+      toast.error("Unable to sign out. Please try again.");
     } finally {
       router.replace("/");
       router.refresh();

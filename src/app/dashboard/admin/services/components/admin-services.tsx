@@ -25,6 +25,7 @@ import {
   updateServiceActiveStatusAsAdmin,
   updateServiceStatusAsAdmin,
 } from "@/api/apiCall";
+import toast from "react-hot-toast";
 
 type ServiceStatus = "pending" | "approved" | "rejected";
 
@@ -351,18 +352,22 @@ export function AdminServices({ services }: AdminServicesProps) {
 
     try {
       await runStatusUpdate(service, "approved");
+      const message = `"${service.serviceName}" has been approved.`;
       setFeedback({
         type: "success",
-        message: `"${service.serviceName}" has been approved.`,
+        message,
       });
+      toast.success(message);
     } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to approve the service. Please try again.";
       setFeedback({
         type: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Unable to approve the service. Please try again.",
+        message,
       });
+      toast.error(message);
     }
   };
 
@@ -398,14 +403,19 @@ export function AdminServices({ services }: AdminServicesProps) {
           nextActive ? "active" : "inactive"
         }.`,
       });
+      toast.success(
+        `"${service.serviceName}" is now ${nextActive ? "active" : "inactive"}.`,
+      );
     } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to update the service status. Please try again.";
       setFeedback({
         type: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Unable to update the service status. Please try again.",
+        message,
       });
+      toast.error(message);
     } finally {
       setActiveBusyId(null);
     }
@@ -425,18 +435,21 @@ export function AdminServices({ services }: AdminServicesProps) {
     try {
       const reason = rejectReason.trim();
       await runStatusUpdate(rejecting, "rejected", reason || undefined);
+      const message = `"${rejecting.serviceName}" has been rejected.`;
       setFeedback({
         type: "success",
-        message: `"${rejecting.serviceName}" has been rejected.`,
+        message,
       });
+      toast.success(message);
       setRejecting(null);
       setRejectReason("");
     } catch (error) {
-      setModalError(
+      const message =
         error instanceof Error
           ? error.message
-          : "Unable to reject the service. Please try again.",
-      );
+          : "Unable to reject the service. Please try again.";
+      setModalError(message);
+      toast.error(message);
     }
   };
 
@@ -447,17 +460,20 @@ export function AdminServices({ services }: AdminServicesProps) {
 
     try {
       await runStatusUpdate(statusTarget, nextStatus);
+      const message = `"${statusTarget.serviceName}" status changed to ${nextStatus}.`;
       setFeedback({
         type: "success",
-        message: `"${statusTarget.serviceName}" status changed to ${nextStatus}.`,
+        message,
       });
+      toast.success(message);
       setStatusTarget(null);
     } catch (error) {
-      setModalError(
+      const message =
         error instanceof Error
           ? error.message
-          : "Unable to change the service status. Please try again.",
-      );
+          : "Unable to change the service status. Please try again.";
+      setModalError(message);
+      toast.error(message);
     }
   };
 
@@ -467,7 +483,9 @@ export function AdminServices({ services }: AdminServicesProps) {
     const serviceId = getServiceId(deleting);
 
     if (!serviceId) {
-      setModalError("This service cannot be deleted right now.");
+      const message = "This service cannot be deleted right now.";
+      setModalError(message);
+      toast.error(message);
       return;
     }
 
@@ -483,17 +501,20 @@ export function AdminServices({ services }: AdminServicesProps) {
       setViewing((previous) =>
         previous && getServiceId(previous) === serviceId ? null : previous,
       );
+      const message = `"${deleting.serviceName}" was deleted.`;
       setFeedback({
         type: "success",
-        message: `"${deleting.serviceName}" was deleted.`,
+        message,
       });
+      toast.success(message);
       setDeleting(null);
     } catch (error) {
-      setModalError(
+      const message =
         error instanceof Error
           ? error.message
-          : "Unable to delete the service. Please try again.",
-      );
+          : "Unable to delete the service. Please try again.";
+      setModalError(message);
+      toast.error(message);
     } finally {
       setDeleteBusy(false);
     }

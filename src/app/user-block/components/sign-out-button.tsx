@@ -6,6 +6,7 @@ import { Loader2, LogOut } from "lucide-react";
 
 import { authClient } from "@/app/lib/auth-client";
 import { Button } from "@/components/ui/button";
+import toast from "react-hot-toast";
 
 export function SignOutButton() {
   const router = useRouter();
@@ -16,6 +17,9 @@ export function SignOutButton() {
 
     try {
       await authClient.signOut();
+      toast.success("You have been signed out.");
+    } catch {
+      toast.error("Unable to sign out. Please try again.");
     } finally {
       router.replace("/");
       router.refresh();

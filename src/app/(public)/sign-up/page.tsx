@@ -25,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import Image from "next/image";
 import { authClient } from "@/app/lib/auth-client";
+import toast from "react-hot-toast";
 
 type UserRole = "customer" | "vendor";
 
@@ -56,11 +57,13 @@ export default function SignUpPage() {
 
     if (!file.type.startsWith("image/")) {
       setError("Please select a valid image.");
+      toast.error("Please select a valid image.");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
       setError("Image size must be less than 5MB.");
+      toast.error("Image size must be less than 5MB.");
       return;
     }
 
@@ -90,15 +93,17 @@ export default function SignUpPage() {
       setProfileImage(file);
       setProfileImageUrl(result.url);
       setPreview(URL.createObjectURL(file));
+      toast.success("Profile photo uploaded.");
     } catch (error) {
       setProfileImage(null);
       setProfileImageUrl("");
       setPreview("");
-      setError(
+      const message =
         error instanceof Error
           ? error.message
-          : "Image upload failed. Please try again.",
-      );
+          : "Image upload failed. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setUploadingImage(false);
     }
@@ -138,6 +143,7 @@ export default function SignUpPage() {
 
     if (validationError) {
       setError(validationError);
+      toast.error(validationError);
       return;
     }
 
@@ -153,16 +159,20 @@ export default function SignUpPage() {
       });
 
       if (error) {
-        setError(
-          error.message || "Unable to create your account. Please try again.",
-        );
+        const message =
+          error.message || "Unable to create your account. Please try again.";
+        setError(message);
+        toast.error(message);
         return;
       }
 
+      toast.success("Account created successfully. Welcome to WedPlan!");
       router.replace("/");
       router.refresh();
     } catch {
-      setError("Something went wrong. Please try again.");
+      const message = "Something went wrong. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -170,10 +180,17 @@ export default function SignUpPage() {
   
 
   const handleGoogleSignup = async () => {
-    const data = await authClient.signIn.social({
-    provider: "google",
-  });
-    console.log(data);
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+      });
+
+      if (error) {
+        toast.error(error.message || "Unable to continue with Google.");
+      }
+    } catch {
+      toast.error("Unable to continue with Google. Please try again.");
+    }
   };
 
   

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import type { IService } from "@/type/service";
 import { authClient } from "@/app/lib/auth-client";
 import { createBookingRequest } from "@/api/apiCall";
+import toast from "react-hot-toast";
 
 type ServiceBookingCardProps = {
   service: IService;
@@ -76,6 +77,7 @@ export function ServiceBookingCard({
         type: "error",
         message: "Please choose a booking date first.",
       });
+      toast.error("Please choose a booking date first.");
       return;
     }
 
@@ -88,6 +90,7 @@ export function ServiceBookingCard({
         type: "error",
         message: "Please choose a valid booking date.",
       });
+      toast.error("Please choose a valid booking date.");
       return;
     }
 
@@ -96,6 +99,7 @@ export function ServiceBookingCard({
         type: "error",
         message: "Please choose today or a future date.",
       });
+      toast.error("Please choose today or a future date.");
       return;
     }
 
@@ -104,6 +108,7 @@ export function ServiceBookingCard({
         type: "error",
         message: "Please sign in to book this service.",
       });
+      toast.error("Please sign in to book this service.");
       return;
     }
 
@@ -112,6 +117,7 @@ export function ServiceBookingCard({
         type: "error",
         message: "Only customers can book this service.",
       });
+      toast.error("Only customers can book this service.");
       return;
     }
 
@@ -149,14 +155,17 @@ export function ServiceBookingCard({
         type: "success",
         message: "Booking request sent successfully.",
       });
+      toast.success("Booking request sent! The vendor will review it.");
     } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to book this service. Please try again.";
       setFeedback({
         type: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Unable to book this service. Please try again.",
+        message,
       });
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

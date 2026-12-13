@@ -30,6 +30,7 @@ import {
   updateService,
   updateServiceAvailability,
 } from "@/api/apiCall";
+import toast from "react-hot-toast";
 
 const SERVICE_CATEGORIES = [
   { value: "venue", label: "Venue" },
@@ -187,6 +188,7 @@ type EditServiceFormProps = {
 function EditServiceForm({
   service,
   onCancel,
+  onUpdated,
   onError,
 }: EditServiceFormProps) {
   const serviceId = getServiceId(service);
@@ -216,11 +218,13 @@ function EditServiceForm({
 
     if (!file.type.startsWith("image/")) {
       setError("Please select a valid image.");
+      toast.error("Please select a valid image.");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
       setError("Image size must be less than 5MB.");
+      toast.error("Image size must be less than 5MB.");
       return;
     }
 
@@ -248,12 +252,14 @@ function EditServiceForm({
 
       updateField("image", result.url);
       setPreview(URL.createObjectURL(file));
+      toast.success("Service image updated.");
     } catch (uploadError) {
-      setError(
+      const message =
         uploadError instanceof Error
           ? uploadError.message
-          : "Image upload failed. Please try again.",
-      );
+          : "Image upload failed. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setUploadingImage(false);
     }
@@ -269,38 +275,43 @@ function EditServiceForm({
     const location = form.location.trim();
     const price = Number(form.price);
 
+    const fail = (message: string) => {
+      setError(message);
+      toast.error(message);
+    };
+
     if (serviceName.length < 3) {
-      setError("Service name must be at least 3 characters.");
+      fail("Service name must be at least 3 characters.");
       return;
     }
 
     if (!form.category) {
-      setError("Please choose a service category.");
+      fail("Please choose a service category.");
       return;
     }
 
     if (description.length < 20) {
-      setError("Please add a description of at least 20 characters.");
+      fail("Please add a description of at least 20 characters.");
       return;
     }
 
     if (!Number.isFinite(price) || price <= 0) {
-      setError("Please enter a valid price greater than 0.");
+      fail("Please enter a valid price greater than 0.");
       return;
     }
 
     if (location.length < 2) {
-      setError("Please enter the service location.");
+      fail("Please enter the service location.");
       return;
     }
 
     if (!/^https?:\/\//i.test(form.image)) {
-      setError("Please upload a service image.");
+      fail("Please upload a service image.");
       return;
     }
 
     if (!serviceId) {
-      setError("This service cannot be updated right now.");
+      fail("This service cannot be updated right now.");
       return;
     }
 
@@ -317,12 +328,10 @@ function EditServiceForm({
 
     try {
       const result = await updateService(serviceId, updateData);
-      
+
       // The API may return the updated service directly or wrapped as { service }.
       // Normalize the shape so we don't read properties from undefined.
-      
-      
-      if (!result) {
+      if (!result || typeof result?.error === "string") {
         throw new Error(
           typeof result?.error === "string"
             ? result.error
@@ -330,11 +339,12 @@ function EditServiceForm({
         );
       }
 
-      
-      window.location.reload();
-
-      // Notify parent so it can show a success message and refresh the list.
-      // onUpdated(updatedService);
+      // Notify the parent so it can show a success message, update the list and
+      // refresh the server data without a full page reload.
+      onUpdated({
+        ...service,
+        ...updateData,
+      });
     } catch (submitError) {
       const message =
         submitError instanceof Error
@@ -342,6 +352,7 @@ function EditServiceForm({
           : "Unable to update the service. Please try again.";
       // Show the error inside the form and also surface it on the page.
       setError(message);
+      toast.error(message);
       onError(message);
     } finally {
       setSaving(false);
@@ -769,14 +780,21 @@ export function VendorServices({ services }: VendorServicesProps) {
           nextAvailable ? "available" : "unavailable"
         }.`,
       });
+      toast.success(
+        `"${service.serviceName}" is now ${
+          nextAvailable ? "available" : "unavailable"
+        }.`,
+      );
     } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to update availability. Please try again.";
       setFeedback({
         type: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Unable to update availability. Please try again.",
+        message,
       });
+      toast.error(message);
     } finally {
       setBusyId(null);
     }
@@ -788,7 +806,9 @@ export function VendorServices({ services }: VendorServicesProps) {
     const serviceId = getServiceId(deleting);
 
     if (!serviceId) {
-      setDeleteError("This service cannot be deleted right now.");
+      const message = "This service cannot be deleted right now.";
+      setDeleteError(message);
+      toast.error(message);
       return;
     }
 
@@ -798,9 +818,7 @@ export function VendorServices({ services }: VendorServicesProps) {
     try {
       const result = await deleteService(serviceId);
 
-      
-
-      if (!result) {
+      if (!result || typeof result?.error === "string") {
         throw new Error(
           typeof result?.error === "string"
             ? result.error
@@ -808,16 +826,17 @@ export function VendorServices({ services }: VendorServicesProps) {
         );
       }
 
-      
+      toast.success(`"${deleting.serviceName}" deleted successfully.`);
       router.push("/dashboard/vendor/services");
       router.refresh();
       setDeleting(null);
     } catch (error) {
-      setDeleteError(
+      const message =
         error instanceof Error
           ? error.message
-          : "Unable to delete the service. Please try again.",
-      );
+          : "Unable to delete the service. Please try again.";
+      setDeleteError(message);
+      toast.error(message);
     } finally {
       setDeleteBusy(false);
     }
@@ -1031,6 +1050,7 @@ export function VendorServices({ services }: VendorServicesProps) {
                 type: "success",
                 message: `"${updated.serviceName}" was updated successfully.`,
               });
+              toast.success(`"${updated.serviceName}" updated successfully.`);
               setEditing(null);
               router.refresh();
             }}

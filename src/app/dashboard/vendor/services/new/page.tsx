@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/app/lib/auth-client";
 import { countAddServiceForVendor, createService } from "@/api/apiCall";
+import toast from "react-hot-toast";
 
 
 const SERVICE_CATEGORIES = [
@@ -82,11 +83,13 @@ export default function AddServicePage() {
 
     if (!file.type.startsWith("image/")) {
       setError("Please select a valid image.");
+      toast.error("Please select a valid image.");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
       setError("Image size must be less than 5MB.");
+      toast.error("Image size must be less than 5MB.");
       return;
     }
 
@@ -115,14 +118,16 @@ export default function AddServicePage() {
 
       updateField("image", result.url);
       setPreview(URL.createObjectURL(file));
+      toast.success("Service image uploaded.");
     } catch (uploadError) {
       updateField("image", "");
       setPreview("");
-      setError(
+      const message =
         uploadError instanceof Error
           ? uploadError.message
-          : "Image upload failed. Please try again.",
-      );
+          : "Image upload failed. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setUploadingImage(false);
     }
@@ -169,12 +174,6 @@ export default function AddServicePage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const countResult = await countAddServiceForVendor(session?.session.userId)
-    const checkPlan= session?.user.subscriptionPlan
-    if(countResult.count > 3 && checkPlan==="free"){
-      router.push("/payment")
-      return
-    }
     setError("");
     setSuccess("");
 
@@ -182,12 +181,25 @@ export default function AddServicePage() {
 
     if (validationError) {
       setError(validationError);
+      toast.error(validationError);
       return;
     }
 
     setLoading(true);
 
     try {
+      const countResult = await countAddServiceForVendor(
+        session?.session.userId,
+      );
+      const checkPlan = session?.user.subscriptionPlan;
+
+      if (countResult?.count > 3 && checkPlan === "free") {
+        toast(
+          "You've reached the free plan limit. Upgrade your plan to add more services.",
+        );
+        router.push("/payment");
+        return;
+      }
 
       const Data = {
         vendorId: session?.session?.userId ?? "",
@@ -213,7 +225,7 @@ export default function AddServicePage() {
       // CHANGED: check the HTTP status instead of `result.ok`. The route returns
       // `{ id, status }`, so `result.ok` was always undefined and the old check
       // reported a failure even when the service saved successfully.
-      if (!result) {
+      if (!result || typeof result?.error === "string") {
         throw new Error(
           typeof result?.error === "string"
             ? result.error
@@ -224,16 +236,20 @@ export default function AddServicePage() {
       setSuccess(
         "Service submitted successfully. It will be visible once approved.",
       );
+      toast.success(
+        "Service submitted! It will be visible once approved.",
+      );
       setFormData({ ...initialFormData });
       setPreview("");
       router.push("/dashboard/vendor/services");
       router.refresh();
     } catch (submitError) {
-      setError(
+      const message =
         submitError instanceof Error
           ? submitError.message
-          : "Unable to save the service. Please try again.",
-      );
+          : "Unable to save the service. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }

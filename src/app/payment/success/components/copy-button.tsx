@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import toast from "react-hot-toast";
 
 type CopyButtonProps = {
   value: string;
@@ -15,9 +16,12 @@ export function CopyButton({ value, label = "Copy" }: CopyButtonProps) {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
+      toast.success("Copied to clipboard.");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard access can be blocked (e.g. insecure contexts); fail quietly.
+      // Clipboard access can be blocked (e.g. insecure contexts); let the user
+      // know instead of failing silently.
+      toast.error("Could not copy. Please copy the text manually.");
     }
   };
 

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 
 import AuthVisual from "@/components/shared/AuthVisual";
 import { authClient } from "@/app/lib/auth-client";
+import toast from "react-hot-toast";
 
 import {
   Mail,
@@ -46,6 +47,7 @@ export default function SignInPage() {
 
     if (!formData.email || !formData.password) {
       setError("Please enter your email and password.");
+      toast.error("Please enter your email and password.");
       return;
     }
 
@@ -59,26 +61,37 @@ export default function SignInPage() {
       });
 
       if (error) {
-        setError(
-          error.message || "Invalid email or password. Please try again.",
-        );
+        const message =
+          error.message || "Invalid email or password. Please try again.";
+        setError(message);
+        toast.error(message);
         return;
       }
 
+      toast.success("Welcome back! You are signed in.");
       router.replace("/");
       router.refresh();
     } catch {
-      setError("Unable to sign in right now. Please try again.");
+      const message = "Unable to sign in right now. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
   };
 
   const handleGoogleLogin = async () => {
-    const data = await authClient.signIn.social({
-    provider: "google",
-  });
-    console.log(data);
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+      });
+
+      if (error) {
+        toast.error(error.message || "Unable to continue with Google.");
+      }
+    } catch {
+      toast.error("Unable to continue with Google. Please try again.");
+    }
   };
 
   return (

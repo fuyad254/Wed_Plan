@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CalendarDays,
   Clock3,
@@ -17,6 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { IBooking } from "@/type/booking";
 import Image from "next/image";
 import { cencelBookingFormCustomerDashboard } from "@/api/apiCall";
+import toast from "react-hot-toast";
 
 // Extended shape because the API may return populated booking fields
 // (service image, vendor info, booking id) in addition to the base IBooking.
@@ -74,6 +76,7 @@ const formatStatus = (status?: string) => {
 };
 
 export function CustomerBookings({ bookings }: CustomerBookingsProps) {
+  const router = useRouter();
   const [items, setItems] = useState<CustomerBooking[]>(bookings);
   // Tracks which booking is currently being cancelled so only that button shows loading.
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -85,7 +88,9 @@ export function CustomerBookings({ bookings }: CustomerBookingsProps) {
   const handleCancelBooking = async (booking: CustomerBooking) => {
     const bookingId = getBookingId(booking);
     if (!bookingId) {
-      setActionError("Booking ID is missing. Unable to cancel this booking.");
+      const message = "Booking ID is missing. Unable to cancel this booking.";
+      setActionError(message);
+      toast.error(message);
       return;
     }
 
@@ -102,12 +107,12 @@ export function CustomerBookings({ bookings }: CustomerBookingsProps) {
 
     try {
       
-      // CHANGED: use the resolved id (supports both _id and id) and reload so
+      // CHANGED: use the resolved id (supports both _id and id) and refresh so
       // the service details page picks up the cancellation from the backend.
       const result = await cencelBookingFormCustomerDashboard(bookingId);
 
-      if (result) {
-        window.location.reload();
+      if (!result) {
+        throw new Error("Unable to cancel this booking. Please try again.");
       }
 
       setItems((current) =>
@@ -117,13 +122,16 @@ export function CustomerBookings({ bookings }: CustomerBookingsProps) {
             : item,
         ),
       );
+      toast.success("Booking request cancelled successfully.");
+      router.refresh();
     } catch (error) {
       // Show a meaningful error when the cancel API fails.
-      setActionError(
+      const message =
         error instanceof Error
           ? error.message
-          : "Unable to cancel this booking. Please try again.",
-      );
+          : "Unable to cancel this booking. Please try again.";
+      setActionError(message);
+      toast.error(message);
     } finally {
       setCancellingId(null);
     }

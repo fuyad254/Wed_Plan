@@ -59,13 +59,33 @@ export const getServices = async (vendorId: string | undefined) => {
 
 export const createService =async (data:IService)=> {
     const response = await authProtect(`${url}/add-service`, "POST", data);
-    return response.json();
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+        throw new Error(
+            typeof result?.error === "string"
+                ? result.error
+                : "Unable to save the service. Please try again.",
+        );
+    }
+
+    return result;
 }
 
 //check add service count for vendor
 export const countAddServiceForVendor= async (vendorId: string | undefined)=>{
     const response = await authProtect (`${url}/api/services/count/${vendorId}`, "GET")
-    return response.json()
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+        throw new Error(
+            typeof result?.error === "string"
+                ? result.error
+                : "Unable to check your plan limit. Please try again.",
+        );
+    }
+
+    return result;
 }
 
 
@@ -90,7 +110,17 @@ export const cencelBookingFormCustomerDashboard= async (bookingId: string | unde
 
 export const createBookingRequest = async (data:IBooking)=>{
     const response = await authProtect(`${url}/api/customar/booking`, "POST", data);
-    return response.json();
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+        throw new Error(
+            typeof result?.error === "string"
+                ? result.error
+                : "Unable to send your booking request. Please try again.",
+        );
+    }
+
+    return result;
 }
 
 //payment veryfy and add to the database for vendor
@@ -106,12 +136,32 @@ export const getAllSetviceOnAdminDashdoard = async () => {
 
 export const updateService = async (serviceId: string, data: updateDataType) => {
     const response = await authProtect(`${url}/api/vendor/services/${serviceId}`, "PATCH", data);
-    return response.json();
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+        throw new Error(
+            typeof result?.error === "string"
+                ? result.error
+                : "Unable to update the service. Please try again.",
+        );
+    }
+
+    return result;
 }
 
 export const deleteService = async (serviceId: string) => {
     const response = await authProtect(`${url}/api/vendor/services/${serviceId}`, "DELETE");
-    return response.json();
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+        throw new Error(
+            typeof result?.error === "string"
+                ? result.error
+                : "Unable to delete the service. Please try again.",
+        );
+    }
+
+    return result;
 }
 
 //admin get all transaction information on the dashboard
@@ -239,7 +289,17 @@ export const updateBookingStatusAsVendor = async (bookingID: string, status: str
         "PATCH",
         { status },
     );
-    return response.json();
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+        throw new Error(
+            typeof result?.error === "string"
+                ? result.error
+                : "Unable to update this booking request. Please try again.",
+        );
+    }
+
+    return result;
 }
 
 
@@ -250,5 +310,15 @@ export const blockUserAsAdmin = async (userId: string, isBlocked: boolean) => {
         "PATCH",
         { isBlocked },
     );
-    return response.json();
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+        throw new Error(
+            typeof result?.error === "string"
+                ? result.error
+                : "Unable to update this user. Please try again.",
+        );
+    }
+
+    return result;
 }

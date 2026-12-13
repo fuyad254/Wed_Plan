@@ -20,6 +20,7 @@ import {
 import { authClient } from "@/app/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import toast from "react-hot-toast";
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const MAX_BIO_LENGTH = 250;
@@ -115,6 +116,7 @@ export function ProfileSettingsForm({ user }: ProfileSettingsFormProps) {
         type: "error",
         message: "Please select a PNG, JPG or WEBP image.",
       });
+      toast.error("Please select a PNG, JPG or WEBP image.");
       return;
     }
 
@@ -123,6 +125,7 @@ export function ProfileSettingsForm({ user }: ProfileSettingsFormProps) {
         type: "error",
         message: "Image size must be less than 5MB.",
       });
+      toast.error("Image size must be less than 5MB.");
       return;
     }
 
@@ -159,16 +162,20 @@ export function ProfileSettingsForm({ user }: ProfileSettingsFormProps) {
         type: "success",
         message: "Photo uploaded. Save changes to apply it to your profile.",
       });
+      toast.success("Photo uploaded. Save changes to apply it.");
     } catch (error) {
       setPreview(previousPreview);
 
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Image upload failed. Please try again.";
+
       setFeedback({
         type: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Image upload failed. Please try again.",
+        message,
       });
+      toast.error(message);
     } finally {
       URL.revokeObjectURL(objectUrl);
       setUploading(false);
@@ -184,6 +191,7 @@ export function ProfileSettingsForm({ user }: ProfileSettingsFormProps) {
       type: "success",
       message: "Photo removed. Save changes to update your profile.",
     });
+    toast.success("Photo removed. Save changes to update your profile.");
   };
 
   // Reset profile
@@ -198,6 +206,7 @@ export function ProfileSettingsForm({ user }: ProfileSettingsFormProps) {
     setBio(saved.bio);
 
     setFeedback(null);
+    toast("Changes reset to the last saved profile.");
   };
 
   // Save profile to MongoDB through Better Auth
@@ -210,34 +219,30 @@ export function ProfileSettingsForm({ user }: ProfileSettingsFormProps) {
     const trimmedBio = bio.trim();
 
     if (trimmedName.length < 2) {
-      setFeedback({
-        type: "error",
-        message: "Please enter at least 2 characters for your name.",
-      });
+      const message = "Please enter at least 2 characters for your name.";
+      setFeedback({ type: "error", message });
+      toast.error(message);
       return;
     }
 
     if (trimmedLocation.length > 100) {
-      setFeedback({
-        type: "error",
-        message: "Location cannot exceed 100 characters.",
-      });
+      const message = "Location cannot exceed 100 characters.";
+      setFeedback({ type: "error", message });
+      toast.error(message);
       return;
     }
 
     if (trimmedPhone.length > 20) {
-      setFeedback({
-        type: "error",
-        message: "Phone number cannot exceed 20 characters.",
-      });
+      const message = "Phone number cannot exceed 20 characters.";
+      setFeedback({ type: "error", message });
+      toast.error(message);
       return;
     }
 
     if (trimmedBio.length > MAX_BIO_LENGTH) {
-      setFeedback({
-        type: "error",
-        message: "Bio cannot exceed 250 characters.",
-      });
+      const message = "Bio cannot exceed 250 characters.";
+      setFeedback({ type: "error", message });
+      toast.error(message);
       return;
     }
 
@@ -253,6 +258,7 @@ export function ProfileSettingsForm({ user }: ProfileSettingsFormProps) {
         type: "success",
         message: "Everything is already up to date.",
       });
+      toast("Everything is already up to date.");
       return;
     }
 
@@ -269,12 +275,14 @@ export function ProfileSettingsForm({ user }: ProfileSettingsFormProps) {
       });
 
       if (error) {
+        const message =
+          error.message ||
+          "We could not save your profile. Please try again.";
         setFeedback({
           type: "error",
-          message:
-            error.message ||
-            "We could not save your profile. Please try again.",
+          message,
         });
+        toast.error(message);
         return;
       }
 
@@ -315,14 +323,17 @@ export function ProfileSettingsForm({ user }: ProfileSettingsFormProps) {
         type: "success",
         message: "Your profile has been updated successfully.",
       });
+      toast.success("Profile updated successfully.");
 
       router.refresh();
     } catch {
+      const message =
+        "Something went wrong while saving your profile. Please try again.";
       setFeedback({
         type: "error",
-        message:
-          "Something went wrong while saving your profile. Please try again.",
+        message,
       });
+      toast.error(message);
     } finally {
       setSaving(false);
     }

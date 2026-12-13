@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { IUser } from "@/type/user";
 import { blockUserAsAdmin } from "@/api/apiCall";
+import toast from "react-hot-toast";
 
 // ---------------------------------------------------------------------------
 // Types + display helpers
@@ -338,10 +339,11 @@ export function ManageUsers({
 
     const userId = getUserId(actionTarget);
     const blocked = isUserBlocked(actionTarget);
-    const result = await blockUserAsAdmin(userId, !blocked);
 
-    if (!result) {
-      setModalError("This user cannot be updated right now.");
+    if (!userId) {
+      const message = "This user cannot be updated right now.";
+      setModalError(message);
+      toast.error(message);
       return;
     }
 
@@ -350,6 +352,16 @@ export function ManageUsers({
     setFeedback(null);
 
     try {
+      const result = await blockUserAsAdmin(userId, !blocked);
+
+      if (!result || typeof result?.error === "string") {
+        throw new Error(
+          typeof result?.error === "string"
+            ? result.error
+            : "This user cannot be updated right now.",
+        );
+      }
+
       if (blocked) {
         await onUnblockUser?.(actionTarget);
       } else {
@@ -371,19 +383,22 @@ export function ManageUsers({
           : previous,
       );
 
+      const message = `"${getDisplayName(actionTarget)}" has been ${
+        blocked ? "unblocked" : "blocked"
+      }.`;
       setFeedback({
         type: "success",
-        message: `"${getDisplayName(actionTarget)}" has been ${
-          blocked ? "unblocked" : "blocked"
-        }.`,
+        message,
       });
+      toast.success(message);
       setActionTarget(null);
     } catch (error) {
-      setModalError(
+      const message =
         error instanceof Error
           ? error.message
-          : "Unable to update this user. Please try again.",
-      );
+          : "Unable to update this user. Please try again.";
+      setModalError(message);
+      toast.error(message);
     } finally {
       setBusyId(null);
     }
