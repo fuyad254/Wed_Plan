@@ -170,8 +170,10 @@ export default function SignUpPage() {
   
 
   const handleGoogleSignup = async () => {
-    // TODO: Connect Better Auth Google social sign-in.
-    console.log("Google signup clicked");
+    const data = await authClient.signIn.social({
+    provider: "google",
+  });
+    console.log(data);
   };
 
   
@@ -465,7 +467,7 @@ export default function SignUpPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="h-12 w-full rounded-lg bg-[#526B5A] font-semibold text-white shadow-sm transition-all hover:bg-[#344B3D] disabled:opacity-60"
+                className="h-12 w-full cursor-pointer rounded-lg bg-[#526B5A] font-semibold text-white shadow-sm transition-all hover:bg-[#344B3D] disabled:opacity-60"
               >
                 {loading ? (
                   <>
@@ -493,7 +495,7 @@ export default function SignUpPage() {
               type="button"
               variant="outline"
               onClick={handleGoogleSignup}
-              className="h-11 w-full border-[#E5E2D5] bg-white font-medium text-[#344B3D] hover:bg-[#F8F7F0]"
+              className="h-11 cursor-pointer w-full border-[#E5E2D5] bg-white font-medium text-[#344B3D] hover:bg-[#F8F7F0]"
             >
               <svg viewBox="0 0 48 48" className="mr-2 h-5 w-5">
                 <path
