@@ -4,6 +4,8 @@ import { ArrowRight, MapPin, Tag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
+import Reveal from "@/components/animations/reveal";
+import { Stagger, StaggerItem } from "@/components/animations/stagger";
 
 const FeaturedWeddingServices = async () => {
   const services = await getLetestService();
@@ -25,29 +27,31 @@ const FeaturedWeddingServices = async () => {
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <span className="text-[11px] font-semibold uppercase tracking-[2px] text-[#B89A62]">
-            Wedding Services
-          </span>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#344B3D] sm:text-3xl">
-            Featured Wedding Services
-          </h2>
-          <p className="mt-2 max-w-xl text-sm text-[#777A6D]">
-            Discover trusted vendors and handpicked services to make your big
-            day truly unforgettable.
-          </p>
-        </div>
+      <Reveal className="mb-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <span className="text-[11px] font-semibold uppercase tracking-[2px] text-[#B89A62]">
+              Wedding Services
+            </span>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#344B3D] sm:text-3xl">
+              Featured Wedding Services
+            </h2>
+            <p className="mt-2 max-w-xl text-sm text-[#777A6D]">
+              Discover trusted vendors and handpicked services to make your big
+              day truly unforgettable.
+            </p>
+          </div>
 
-        <Link
-          href="/services"
-          className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full border border-[#344B3D]/20 bg-white px-5 py-2.5 text-sm font-semibold text-[#344B3D] transition-colors duration-200 hover:border-[#344B3D] hover:bg-[#344B3D] hover:text-white sm:self-auto"
-        >
-          View All Services
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      </div>
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          <Link
+            href="/services"
+            className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full border border-[#344B3D]/20 bg-white px-5 py-2.5 text-sm font-semibold text-[#344B3D] transition-colors duration-200 hover:border-[#344B3D] hover:bg-[#344B3D] hover:text-white sm:self-auto"
+          >
+            View All Services
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </Reveal>
+      <Stagger className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
       {services.map((service: IService, index: number) => {
         const serviceId = getServiceId(service);
         const vendorName = service.vendorName?.trim() || "WedPlan Vendor";
@@ -58,8 +62,11 @@ const FeaturedWeddingServices = async () => {
           "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80";
 
         return (
-          <article
+          <StaggerItem
             key={serviceId || `${service.serviceName}-${index}`}
+            className="h-full"
+          >
+          <article
             className="group flex h-full flex-col overflow-hidden rounded-3xl border border-[#E5E2D5] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#344B3D]/5"
           >
             {/* Image */}
@@ -140,9 +147,10 @@ const FeaturedWeddingServices = async () => {
               </div>
             </div>
           </article>
+          </StaggerItem>
         );
       })}
-    </div>
+    </Stagger>
     </section>
   );
 };
