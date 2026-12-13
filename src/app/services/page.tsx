@@ -4,6 +4,8 @@ import type { IService } from "@/type/service";
 import { ArrowRight, MapPin, Store, Tag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import ServiceFilters from "./components/service-filters";
 
 export const metadata: Metadata = {
   title: "Browse Services",
@@ -38,13 +40,53 @@ const normalizeServices = (payload: unknown): IService[] => {
   return [];
 };
 
-const BrowseServicesPage = async () => {
-    const payload = await allServices();
-  const services = normalizeServices(payload).filter((service) => {
-    const status = String(service.status ?? "").toLowerCase();
-    const isApproved = status === "approved";
-    const isActive = service.isActive !== false;
-    return isApproved && isActive;
+const priceOf = (service: IService) => Number(service.price) || 0;
+
+const filterKeys = ["search", "category", "location"] as const;
+
+const BrowseServicesPage = async ({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) => {
+  const search = await searchParams;
+
+  const sort = typeof search.sort === "string" ? search.sort : "";
+
+  // Only the supported filters are forwarded. `sort` is applied locally below
+  // and legacy params (like the removed `budget` filter) are ignored.
+  const apiParams = new URLSearchParams();
+  filterKeys.forEach((key) => {
+    const value = search[key];
+
+    if (Array.isArray(value)) {
+      value.forEach((item) => {
+        if (item.trim()) apiParams.append(key, item.trim());
+      });
+      return;
+    }
+
+    if (typeof value === "string" && value.trim()) {
+      apiParams.set(key, value.trim());
+    }
+  });
+
+  const query = apiParams.toString();
+  const payload = await allServices(query);
+
+  const services = normalizeServices(payload)
+    .filter((service) => {
+      const status = String(service.status ?? "").toLowerCase();
+      const isApproved = status === "approved";
+      const isActive = service.isActive !== false;
+      return isApproved && isActive;
+    })
+    .sort((a, b) => {
+      if (sort === "price-asc") return priceOf(a) - priceOf(b);
+      if (sort === "price-desc") return priceOf(b) - priceOf(a);
+      return 0;
+    });
+
+  const hasActiveFilters = filterKeys.some((key) => {
+    const value = search[key];
+    if (Array.isArray(value)) return value.length > 0;
+    return typeof value === "string" && value.trim().length > 0;
   });
 
   return (
@@ -107,17 +149,26 @@ const BrowseServicesPage = async () => {
           </div>
         </div>
 
+        <div className="mb-8">
+          <Suspense fallback={null}>
+            <ServiceFilters total={services.length} />
+          </Suspense>
+        </div>
+
         {services.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#D9D8C8] bg-white/60 px-6 py-20 text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#EAEDE5] text-[#526B5A]">
               <Store className="h-7 w-7" />
             </div>
             <h3 className="mt-6 text-xl font-semibold text-[#344B3D]">
-              No services available yet
+              {hasActiveFilters
+                ? "No services match your filters"
+                : "No services available yet"}
             </h3>
             <p className="mt-3 max-w-md text-sm leading-7 text-[#777A6D]">
-              Approved services will appear here once vendors add them. Please
-              check back soon.
+              {hasActiveFilters
+                ? "Try a different keyword, category, or location, or clear the filters to see every available service."
+                : "Approved services will appear here once vendors add them. Please check back soon."}
             </p>
           </div>
         ) : (

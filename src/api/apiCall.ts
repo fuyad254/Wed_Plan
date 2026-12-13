@@ -7,8 +7,8 @@ import { IBooking } from "@/type/booking";
 const url = process.env.BACKEND_URL || "http://localhost:5000";
 
 
-export const allServices = async () => {
-    const res = await fetch(`${url}/api/services`, {
+export const allServices = async (query = "") => {
+    const res = await fetch(`${url}/api/services?${query}`, {
         // cache: "force-cache",
     });
     return res.json();
