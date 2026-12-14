@@ -1,3 +1,4 @@
+import { requireRole } from "@/app/core/server";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -5,10 +6,11 @@ export const metadata: Metadata = {
   description: "Admin overview for managing WedPlan users and services.",
 };
 
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  await requireRole('admin')
   return children;
 }

@@ -1,3 +1,4 @@
+import { requireRole } from "@/app/core/server";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -5,10 +6,11 @@ export const metadata: Metadata = {
   description: "Manage your services and booking requests on WedPlan.",
 };
 
-export default function VendorLayout({
+export default async function VendorLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  await requireRole('vendor')
   return children;
 }

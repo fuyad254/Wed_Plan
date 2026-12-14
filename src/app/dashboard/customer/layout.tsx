@@ -1,3 +1,4 @@
+import { requireRole } from "@/app/core/server";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -5,10 +6,11 @@ export const metadata: Metadata = {
   description: "View your WedPlan activity and bookings at a glance.",
 };
 
-export default function CustomerLayout({
+export default async function CustomerLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  await requireRole('customer')
   return children;
 }
