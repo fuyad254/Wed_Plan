@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ServiceBookingCard } from "./components/service-booking-card";
 import { ServiceGallery } from "./components/service-gallery";
@@ -157,11 +157,19 @@ const getServiceImages = (service: IService) => {
 async function ServiceDetails({ params }: PageProps) {
   const { id } = await params;
 
+  // Service details require sign-in.
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) {
+    redirect(`/sign-in?callbackUrl=/services/${id}`);
+  }
+
   let payload: unknown = null;
 
   try {
     payload = await getServiceDtailsByID(id);
-  } catch {
+  } catch (error) {
+    // Re-throw Next.js navigation errors (redirect/notFound) so they work as intended.
+    if (error && typeof error === "object" && "digest" in error) throw error;
     payload = null;
   }
 
@@ -183,8 +191,7 @@ async function ServiceDetails({ params }: PageProps) {
   let alreadyBooked = false;
 
   try {
-    const session = await auth.api.getSession({ headers: await headers() });
-    const customerId = session?.session?.userId;
+    const customerId = session.session?.userId ?? session.user?.id;
 
     if (customerId) {
       const result = await getBookingOnCostomerDashboard(customerId);
@@ -193,7 +200,9 @@ async function ServiceDetails({ params }: PageProps) {
         serviceId,
       );
     }
-  } catch {
+  } catch (error) {
+    // Re-throw Next.js navigation errors (redirect/notFound) so they work as intended.
+    if (error && typeof error === "object" && "digest" in error) throw error;
     // If the booking lookup fails, keep the service bookable.
     alreadyBooked = false;
   }

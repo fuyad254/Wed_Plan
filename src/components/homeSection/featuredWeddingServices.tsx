@@ -8,7 +8,14 @@ import Reveal from "@/components/animations/reveal";
 import { Stagger, StaggerItem } from "@/components/animations/stagger";
 
 const FeaturedWeddingServices = async () => {
-  const services = await getLetestService();
+  const payload = await getLetestService();
+  const services: IService[] = Array.isArray(payload)
+    ? payload
+    : Array.isArray((payload as { services?: unknown })?.services)
+      ? ((payload as { services: IService[] }).services)
+      : Array.isArray((payload as { data?: unknown })?.data)
+        ? ((payload as { data: IService[] }).data)
+        : [];
 
   const getServiceId = (service: IService) => service._id ?? service.id ?? "";
 

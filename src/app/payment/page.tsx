@@ -13,6 +13,11 @@ import {
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { auth } from "../lib/auth";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+
+
 
 export const metadata: Metadata = {
   title: "Secure Checkout",
@@ -61,6 +66,14 @@ const formatDate = (value: string) => {
 };
 
 const PaymentPage = async ({ searchParams }: PaymentPageProps) => {
+
+  const session= await auth.api.getSession({
+  headers: await headers()
+})
+if(session?.user.role!=='vendor'){
+  redirect('/unauthorized')
+}
+
   const params = await searchParams;
 
   const rawPrice = Number(getParam(params.price, String(DEFAULT_PRICE)));

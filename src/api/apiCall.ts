@@ -14,15 +14,21 @@ export const allServices = async (query = "") => {
     return res.json();
 }
 
-// get letest service for homepage
+// get letest service for homepage (public; no auth required)
 export const getLetestService = async()=>{
-    const response = await authProtect(`${url}/api/services/letest`, "GET");
-    return response.json();
+    const response = await fetch(`${url}/api/services/letest`, {
+        cache: "no-store",
+    });
+    if (!response.ok) return [];
+    return response.json().catch(() => []);
 }
 
 export const getServiceDtailsByID = async(serviceId:string)=>{
-    const response = await authProtect(`${url}/api/services/${serviceId}`, "GET");
-    return response.json();
+    const response = await fetch(`${url}/api/services/${serviceId}`, {
+        cache: "no-store",
+    });
+    if (!response.ok) return null;
+    return response.json().catch(() => null);
 }
 
 //vendor get dashboard overview data

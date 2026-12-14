@@ -68,8 +68,10 @@ export default function SignInPage() {
         return;
       }
 
+      const callbackUrl =
+        new URLSearchParams(window.location.search).get("callbackUrl") || "/";
       toast.success("Welcome back! You are signed in.");
-      router.replace("/");
+      router.replace(callbackUrl);
       router.refresh();
     } catch {
       const message = "Unable to sign in right now. Please try again.";

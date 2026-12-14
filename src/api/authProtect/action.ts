@@ -11,7 +11,7 @@ export const getSession= async()=>{
     })
 
     if(!session || !session.session?.token){
-        redirect('/unauthorized')
+        redirect('/sign-in')
     }
 
     return session.session.token
@@ -28,7 +28,10 @@ export const authProtect = async (url: string, method: string, data?: unknown) =
         },
         body: data ? JSON.stringify(data) : null,
     });
-    if(response.status===401 || response.status===403){
+    if(response.status===401){
+        redirect('/sign-in')
+    }
+    if(response.status===403){
         redirect('/unauthorized')
     }
     return response;
