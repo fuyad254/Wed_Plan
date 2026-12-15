@@ -24,9 +24,7 @@ export const getLetestService = async()=>{
 }
 
 export const getServiceDtailsByID = async(serviceId:string)=>{
-    const response = await fetch(`${url}/api/services/${serviceId}`, {
-        cache: "no-store",
-    });
+    const response = await authProtect(`${url}/api/services/${serviceId}`, "GET");
     if (!response.ok) return null;
     return response.json().catch(() => null);
 }

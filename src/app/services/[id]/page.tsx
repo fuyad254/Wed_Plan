@@ -100,6 +100,17 @@ export async function generateMetadata({
   const { id } = await params;
 
   try {
+    // Skip the protected fetch when signed out; the page handles the redirect
+    // (with the correct callbackUrl) so we avoid a token-less redirect here.
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session?.user) {
+      return {
+        title: "Service Details",
+        description:
+          "View wedding service details and book with confidence on WedPlan.",
+      };
+    }
+
     const payload = await getServiceDtailsByID(id);
     const service = normalizeServicePayload(payload);
 
@@ -114,7 +125,9 @@ export async function generateMetadata({
             : `Book ${service.serviceName} on WedPlan.`,
       };
     }
-  } catch {
+  } catch (error) {
+    // Re-throw Next.js navigation errors (redirect/notFound) so they work as intended.
+    if (error && typeof error === "object" && "digest" in error) throw error;
     // Fall back to a generic title when service details are unavailable.
   }
 
@@ -193,7 +206,7 @@ async function ServiceDetails({ params }: PageProps) {
   try {
     const customerId = session.session?.userId ?? session.user?.id;
 
-    if (customerId) {
+    if (customerId && session.user.role==="customer") {
       const result = await getBookingOnCostomerDashboard(customerId);
       alreadyBooked = hasActiveBookingForService(
         normalizeBookings<BookingLike>(result),
