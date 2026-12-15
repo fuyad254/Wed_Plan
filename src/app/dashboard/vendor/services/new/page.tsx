@@ -193,7 +193,7 @@ export default function AddServicePage() {
       );
       const checkPlan = session?.user.subscriptionPlan;
 
-      if (countResult?.count > 3 && checkPlan === "free") {
+      if (countResult?.count > 2 && checkPlan === "free") {
         toast(
           "You've reached the free plan limit. Upgrade your plan to add more services.",
         );
